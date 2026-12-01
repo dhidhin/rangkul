@@ -88,7 +88,7 @@ supabase functions deploy wablas-webhook --no-verify-jwt
 supabase functions deploy scan-attachment --no-verify-jwt
 ```
 
-> Catatan: keempat fungsi melakukan verifikasi header secret (`x-internal-edge-secret` / `x-wablas-signature`) secara ketat di dalam handler.
+> Catatan: keempat fungsi melakukan verifikasi header secret (`x-internal-secret` / `x-wablas-signature`) secara ketat di dalam handler.
 
 ### Jadwal `pg_cron` (Database SQL Editor)
 
@@ -104,7 +104,7 @@ SELECT cron.schedule(
     url := 'https://<PROJECT_REF>.supabase.co/functions/v1/process-notification-outbox',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
-      'x-internal-edge-secret', '<INTERNAL_EDGE_SHARED_SECRET>'
+      'x-internal-secret', '<INTERNAL_EDGE_SHARED_SECRET>'
     ),
     body := '{}'::jsonb
   );
@@ -120,7 +120,7 @@ SELECT cron.schedule(
     url := 'https://<PROJECT_REF>.supabase.co/functions/v1/dispatch-critical-alert',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
-      'x-internal-edge-secret', '<INTERNAL_EDGE_SHARED_SECRET>'
+      'x-internal-secret', '<INTERNAL_EDGE_SHARED_SECRET>'
     ),
     body := '{"mode":"sla_sweep"}'::jsonb
   );
@@ -140,7 +140,16 @@ SELECT cron.schedule(
 
 ---
 
-## 6. Checklist Quality Gate & Smoke Test Pasca-Deploy
+## 6. Custom Domain Sekolah via Cloudflare DNS (`rangkul.smktjp.sch.id`)
+
+1. Tambahkan domain `rangkul.smktjp.sch.id` di **Vercel → Settings → Domains** dan salin target **CNAME** dari Vercel.
+2. Di **Cloudflare DNS → Records**, buat record `CNAME` untuk subdomain `rangkul` mengarah ke target Vercel dengan status **Proxy: DNS only (awan abu-abu)** agar SSL Vercel terbit otomatis tanpa konflik redirect.
+3. Ubah `NEXT_PUBLIC_APP_URL` di **Vercel Environment Variables** menjadi `https://rangkul.smktjp.sch.id` *(tanpa `/` di akhir)* lalu **Redeploy** agar validasi CSRF/Origin mengizinkan domain baru.
+4. Perbarui **Site URL** dan tambahkan `https://rangkul.smktjp.sch.id/**` pada **Redirect URLs** di **Supabase → Authentication → URL Configuration**.
+
+---
+
+## 7. Checklist Quality Gate & Smoke Test Pasca-Deploy
 
 1. Jalankan gerbang penuh secara lokal / CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)):
    - `npm run typecheck`
